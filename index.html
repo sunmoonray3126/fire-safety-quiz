@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>火災預防與逃生安全測驗</title>
+  <style>
+    :root {
+      --primary: #d9381e;
+      --primary-hover: #b82b14;
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #333333;
+      --border: #e0e0e0;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      margin: 0;
+      padding: 20px 15px;
+    }
+    .container {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    .header-card {
+      background: var(--card);
+      border-top: 8px solid var(--primary);
+      border-radius: 8px;
+      padding: 25px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+    h1 {
+      margin: 0 0 10px 0;
+      font-size: 1.6rem;
+      color: var(--primary);
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    .input-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+      font-size: 0.95rem;
+    }
+    .input-group input {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+    .question-card {
+      background: var(--card);
+      border-radius: 8px;
+      padding: 22px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+    .question-title {
+      font-weight: bold;
+      font-size: 1.05rem;
+      margin-bottom: 14px;
+    }
+    .options label {
+      display: flex;
+      align-items: flex-start;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .options label:hover {
+      background-color: #fff5f3;
+      border-color: #f3b5ab;
+    }
+    .options input[type="radio"] {
+      margin-top: 5px;
+      margin-right: 12px;
+      accent-color: var(--primary);
+      transform: scale(1.15);
+    }
+    .submit-btn {
+      width: 100%;
+      padding: 15px;
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s;
+      margin-top: 10px;
+    }
+    .submit-btn:hover {
+      background-color: var(--primary-hover);
+    }
+    .submit-btn:disabled {
+      background-color: #999;
+      cursor: not-allowed;
+    }
+    #result-box {
+      display: none;
+      background: var(--card);
+      border-radius: 8px;
+      padding: 40px 25px;
+      text-align: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .score-text {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: var(--primary);
+      margin: 15px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <form id="quiz-form">
+    <div class="header-card">
+      <h1>🔥 火災預防與逃生安全測驗</h1>
+      <p style="margin: 0; color: #555;">請填寫基本資料並完成以下 20 題單選題（每題 5 分，滿分 100 分），完成後請按最下方的「送出考卷」。</p>
+      
+      <div class="info-grid">
+        <div class="input-group">
+          <label for="className">班級 *</label>
+          <input type="text" id="className" placeholder="例如：701" required>
+        </div>
+        <div class="input-group">
+          <label for="seatNumber">座號 *</label>
+          <input type="number" id="seatNumber" placeholder="例如：15" required>
+        </div>
+        <div class="input-group">
+          <label for="studentName">姓名 *</label>
+          <input type="text" id="studentName" placeholder="請輸入真實姓名" required>
+        </div>
+      </div>
+    </div>
+
+    <div id="questions-container"></div>
+
+    <button type="submit" class="submit-btn" id="submit-btn">送出考卷</button>
+  </form>
+
+  <div id="result-box">
+    <h2>✅ 考卷已成功送出！</h2>
+    <p id="student-summary"></p>
+    <div class="score-text" id="score-display"></div>
+    <p style="color: #666;">系統已將你的作答紀錄傳送給老師，現在可以關閉此網頁。</p>
+  </div>
+</div>
+
+<script>
+  // 請將下方引號內的網址替換為你的 Google Apps Script 網頁應用程式網址
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz8GbzV9QAQl-lPtYpmYueNROOY7Td8_8Yiv5LmTpOu3WRgNWQhX10KRZLf7skZUOto4Q/exec";
+
+  const questions = [
+    {
+      q: "1. 為什麼要避免延長線同時連接電鍋、電暖器及快煮壺？",
+      options: { A: "因為會增加電器的耗電速度", B: "因為會讓電器的使用時間縮短", C: "因為可能造成電線過熱，引發火災", D: "因為會讓插座的外觀變得凌亂" }
+    },
+    {
+      q: "2. 小明發現房間電線已經折損，還被家具壓住。哪一種做法最符合安全觀念？",
+      options: { A: "即使電器還能使用，也應停止使用並請家中成人協助檢修", B: "只要沒有聞到燒焦味，就可以繼續使用", C: "將電線綑綁起來，就可以避免繼續損壞", D: "用家具壓得更緊，就能避免電線移動" }
+    },
+    {
+      q: "3. 房間插座附近出現潮濕情形，下列哪一種做法最值得養成？",
+      options: { A: "只要擦乾電器表面，就可以繼續使用", B: "用其他電器測試插座是否正常", C: "趁插座潮濕時趕快拔掉所有插頭", D: "避免使用潮濕插座，並通知家中成人協助處理" }
+    },
+    {
+      q: "4. 購買及使用家電時，下列哪一種習慣最能降低火災風險？",
+      options: { A: "選擇價格便宜的電器，並放在窗簾旁", B: "選擇有安全標章的電器，並遠離衣物、紙張等易燃物", C: "選擇外觀漂亮的電器，不必注意產品標示", D: "將電器放在衣櫃內，避免灰塵進入" }
+    },
+    {
+      q: "5. 家中油鍋突然起火（F類烹調油脂火災），為什麼不能直接潑水？",
+      options: { A: "因為水會讓鍋子變得更重", B: "因為水會讓廚房的電器停止運作", C: "因為水可能使燃燒的油脂飛濺，讓火勢擴大", D: "因為水只能撲滅木材，不能接觸其他物品" }
+    },
+    {
+      q: "6. 學校仍連接電源的投影機突然起火。依臺灣常見的火災分類，這屬於哪一類？",
+      options: { A: "A類：普通火災", B: "B類：油類火災", C: "C類：電氣火災", D: "D類：金屬火災" }
+    },
+    {
+      q: "7. 火災發生時，為什麼不應花時間回房間拿手機或貴重物品？",
+      options: { A: "因為貴重物品在火災後一定會損壞", B: "因為火場可能迅速充滿濃煙，生命安全比財物更重要", C: "因為逃生時不能攜帶任何物品", D: "因為消防人員會要求所有人放棄個人物品" }
+    },
+    {
+      q: "8. 家人經常把多項高耗電電器接在同一條延長線上。最適合建立哪一種共同習慣？",
+      options: { A: "每個人自行決定，不需要互相提醒", B: "只要電器沒有故障，就不需要改變使用方式", C: "由年紀最大的家人負責，其他人不必學習", D: "家人互相提醒安全用電，並共同檢查延長線負載" }
+    },
+    {
+      q: "9. 同學發現電線已經破損，卻說：「還能用，沒關係啦！」你最適合怎麼回應？",
+      options: { A: "告訴同學這樣有危險，並通知老師", B: "給他一巴掌，大聲叱喝他", C: "為了不影響友情，假裝沒有看到", D: "鼓勵其他同學也繼續使用這條電線" }
+    },
+    {
+      q: "10. 家人正在廚房烹調，卻準備離開廚房去做其他事情。你該如何跟家人說明？",
+      options: { A: "只要火開得很小，就不需要有人注意", B: "烹調時應有人留意爐火，離開前先確認安全並關火", C: "由年紀較小的家庭成員負責看火", D: "只要廚房有裝抽油煙機，就可以放心離開" }
+    },
+    {
+      q: "11. 電腦教室出現異常焦味，同學認為可能沒什麼大不了。你應該如何做？",
+      options: { A: "等到冒煙後再通知老師", B: "用水桶裝水，倒在主機上，幫電腦降溫", C: "立即通知老師，提醒同學遠離異常設備", D: "請同學開啟電腦防火牆" }
+    },
+    {
+      q: "12. 消防演練時，朋友認為只是浪費上課時間，不想參加。你會如何回應？",
+      options: { A: "跟著朋友翹課去校外抽根煙", B: "認為消防演練只有老師需要參加", C: "為了不讓朋友不高興，假裝參加即可", D: "告訴朋友演練有助於保護大家，並一起認真參加" }
+    },
+    {
+      q: "13. 學校發生火災警報時，朋友想回教室拿手機。你會怎麼做？",
+      options: { A: "提醒朋友不要回頭拿東西，和大家一起安全撤離", B: "陪朋友回教室，避免他一個人行動", C: "自己先離開，不需要關心其他同學", D: "等朋友拿完手機後再一起離開" }
+    },
+    {
+      q: "14. 如果你在家中發現火災，需要撥打119，下列哪一種說法最完整？",
+      options: { A: "只說自己家裡好像有事情發生", B: "說明地址、樓層、火災情形及是否有人受困", C: "只報上自己的姓名，不必說明地址", D: "先掛斷電話，再等待消防車到場" }
+    },
+    {
+      q: "15. 在教師指導的滅火器訓練中，你已經熟悉基本操作口訣。正確順序是什麼？",
+      options: { A: "瞄、壓、拉、掃", B: "壓、拉、掃、瞄", C: "拉、瞄、壓、掃", D: "掃、瞄、壓、拉" }
+    },
+    {
+      q: "16. 你知道校園走廊設有室內消防栓，發生火災時應如何運用這項知識？",
+      options: { A: "發現火災時，立即自己操作消防栓", B: "記住消防栓的位置及用途，發生火災時通知老師並安全撤離", C: "平時將消防栓箱當成置物空間", D: "火災發生時先到消防栓旁等待" }
+    },
+    {
+      q: "17. 火災發生時，你發現前方走廊已經有濃煙，但另一個方向仍有安全、沒有濃煙的逃生路線。你應該怎麼做？",
+      options: { A: "直接穿越濃煙，選擇距離較短的路線", B: "留在原地靜坐，等待濃煙自行消散", C: "戴上一般口罩後穿越濃煙", D: "選擇沒有濃煙且確認安全的替代逃生路線" }
+    },
+    {
+      q: "18. 如果家中所有逃生路線都受到濃煙阻擋，你知道應該怎麼辦嗎？",
+      options: { A: "退到相對安全的空間，關門、塞住門縫並撥打119告知位置", B: "躲在浴室並用塑膠袋套住頭部", C: "趕快尋找濕毛巾再穿越濃煙", D: "從窗戶直接跳下，避免被濃煙困住" }
+    },
+    {
+      q: "19. 如果衣服不小心著火，你可以運用哪一組動作保護自己？",
+      options: { A: "跑、跳、拍", B: "站、蹲、走", C: "停、躺、滾", D: "跑、躲、等" }
+    },
+    {
+      q: "20. 學校火災警報響起，你有信心依照正確程序完成疏散。下列哪一個行動順序最適當？",
+      options: { A: "先拿書包，再搭電梯到操場集合", B: "停止活動，依照安全路線使用樓梯撤離，到操場集合並確認人數", C: "自行尋找最近的出口，不需要告知老師", D: "留在教室等待同學拿完物品後一起離開" }
+    }
+  ];
+
+  // 動態渲染題目
+  const container = document.getElementById("questions-container");
+  questions.forEach((item, index) => {
+    const qIndex = index + 1;
+    let optionsHtml = "";
+    for (const [key, text] of Object.entries(item.options)) {
+      optionsHtml += `
+        <label>
+          <input type="radio" name="q${qIndex}" value="${key}" required>
+          <span><strong>${key}.</strong> ${text}</span>
+        </label>
+      `;
+    }
+    container.innerHTML += `
+      <div class="question-card">
+        <div class="question-title">${item.q}</div>
+        <div class="options">${optionsHtml}</div>
+      </div>
+    `;
+  });
+
+  // 處理表單送出
+  document.getElementById("quiz-form").addEventListener("submit", function(e) {
+    e.preventDefault();
+    
+    if (SCRIPT_URL === "YOUR_GOOGLE_APPS_SCRIPT_URL") {
+      alert("請先在程式碼中設定 Google Apps Script 網址！");
+      return;
+    }
+
+    const btn = document.getElementById("submit-btn");
+    btn.disabled = true;
+    btn.textContent = "考卷傳送中，請稍候...";
+
+    const answers = [];
+    for (let i = 1; i <= 20; i++) {
+      const selected = document.querySelector(`input[name="q${i}"]:checked`);
+      answers.push(selected ? selected.value : "");
+    }
+
+    const payload = {
+      className: document.getElementById("className").value.trim(),
+      seatNumber: document.getElementById("seatNumber").value.trim(),
+      studentName: document.getElementById("studentName").value.trim(),
+      answers: answers
+    };
+
+    // 使用 text/plain 避免觸發 CORS 預檢請求
+    fetch(SCRIPT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    })
+    .then(response => response.json())
+    .then(result => {
+      if (result.status === "success") {
+        document.getElementById("quiz-form").style.display = "none";
+        document.getElementById("result-box").style.display = "block";
+        document.getElementById("student-summary").textContent = `${payload.className} 班 ${payload.seatNumber} 號 ${payload.studentName}`;
+        document.getElementById("score-display").textContent = `得分：${result.score} 分`;
+        window.scrollTo(0, 0);
+      } else {
+        throw new Error(result.message);
+      }
+    })
+    .catch(err => {
+      alert("傳送失敗，請檢查網路連線或通知老師。錯誤訊息：" + err.message);
+      btn.disabled = false;
+      btn.textContent = "重新送出考卷";
+    });
+  });
+</script>
+
+</body>
+</html>
